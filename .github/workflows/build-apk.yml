@@ -1,8 +1,12 @@
-
 name: Build ChessFloat AI APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'ChessFloatAI-Android-Project.zip'
 
 permissions:
   contents: read
@@ -10,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -29,18 +33,21 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install SDK and NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
+          yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
 
       - name: Extract project
         run: |
           unzip -q ChessFloatAI-Android-Project.zip -d .
           test -f ChessFloatAI/app/build.gradle.kts
+          test -f ChessFloatAI/scripts/build-stockfish.sh
 
-      - name: Build Stockfish
+      - name: Build Stockfish for ARM64
         working-directory: ChessFloatAI
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
